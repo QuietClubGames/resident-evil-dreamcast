@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Disc Builder: a Windows program (WPF) that builds the Dreamcast disc from the user's own game files.
+       Build: dotnet publish -c Release (see "Disc Builder - rebuild program.bat"). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Disc Builder</AssemblyName>
+    <RootNamespace>DiscBuilder</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>art\icon.ico</ApplicationIcon>
+    <!-- No debug file for the released program: it would carry this computer's folder names. -->
+    <DebugType Condition="'$(Configuration)'=='Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The demo window's art: the owner's zombie picture and the title lettering. -->
+    <Resource Include="art\zombie.jpg" />
+    <Resource Include="art\title.png" />
+    <Resource Include="art\icon.png" />
+    <!-- One-file program only (make_onefile.py): the helper files, packed inside the exe. -->
+    <EmbeddedResource Include="..\onefile\payload.zip" LogicalName="payload.zip" Condition="'$(OneFile)'=='true'" />
+  </ItemGroup>
+</Project>

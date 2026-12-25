@@ -1,0 +1,104 @@
+--- mpeg.c
++++ mpeg.c
+@@ -39,0 +40,7 @@
++    /* Optional PCM audio kept separate from the MPEG demuxer. */
++    uint8_t *pcm_data;
++    size_t pcm_size;
++    size_t pcm_position;
++
++    /* Presentation rate can differ from MPEG's legal encoded rate. */
++    double playback_framerate;
+@@ -75,0 +83,3 @@
++    memset(player, 0, sizeof(*player));
++    player->snd_hnd = SND_STREAM_INVALID;
++
+@@ -118,0 +129,3 @@
++    memset(player, 0, sizeof(*player));
++    player->snd_hnd = SND_STREAM_INVALID;
++
+@@ -154,0 +168,35 @@
++void mpeg_player_set_framerate(mpeg_player_t *player, double framerate) {
++    if(player && framerate > 0.0)
++        player->playback_framerate = framerate;
++}
++
++int mpeg_player_set_pcm(mpeg_player_t *player, const char *filename,
++                        int sample_rate) {
++    FILE *stream;
++    long length;
++    uint8_t *data;
++    if(!player || !filename || sample_rate <= 0)
++        return -1;
++    stream = fopen(filename, "rb");
++    if(!stream)
++        return -1;
++    if(fseek(stream, 0, SEEK_END) != 0 || (length = ftell(stream)) <= 0 ||
++       fseek(stream, 0, SEEK_SET) != 0) {
++        fclose(stream);
++        return -1;
++    }
++    data = malloc((size_t)length);
++    if(!data || fread(data, 1, (size_t)length, stream) != (size_t)length) {
++        free(data);
++        fclose(stream);
++        return -1;
++    }
++    fclose(stream);
++    free(player->pcm_data);
++    player->pcm_data = data;
++    player->pcm_size = (size_t)length;
++    player->pcm_position = 0;
++    player->sample_rate = sample_rate;
++    return 0;
++}
++
+@@ -170,0 +227,3 @@
++    if(player->pcm_data)
++        free(player->pcm_data);
++
+@@ -181,0 +241 @@
++    double next_frame_time = 0.0;
+@@ -193 +254,3 @@
+-    frame_interval = 1.0 / plm_get_framerate(player->decoder);
++    frame_interval = 1.0 / (player->playback_framerate > 0.0
++                            ? player->playback_framerate
++                            : plm_get_framerate(player->decoder));
+@@ -220 +283 @@
+-        if(frame && frame->time <= elapsed) {
++        if(frame && next_frame_time <= elapsed) {
+@@ -222 +285,2 @@
+-            last_frame_time = frame->time;
++            last_frame_time = next_frame_time;
++            next_frame_time += frame_interval;
+@@ -384,2 +448,17 @@
+     mpeg_player_t *player = snd_stream_get_userdata(hnd);
++    if(player->pcm_data) {
++        size_t requested = (size_t)size;
++        size_t remaining = player->pcm_size - player->pcm_position;
++        size_t copied = remaining < requested ? remaining : requested;
++        if(copied)
++            fast_memcpy(player->snd_buf,
++                        player->pcm_data + player->pcm_position, copied);
++        if(copied < requested)
++            memset((uint8_t *)player->snd_buf + copied, 0,
++                   requested - copied);
++        player->pcm_position += copied;
++        *size_out = size;
++        return player->snd_buf;
++    }
++
+     uint32_t *dest = player->snd_buf;
+--- mpeg.h
++++ mpeg.h
+@@ -86,0 +87,11 @@
++/** Present decoded MPEG pictures at an application-specified rate. */
++void mpeg_player_set_framerate(mpeg_player_t *player, double framerate);
++
++/**
++    Use raw mono signed 16-bit PCM instead of the MPEG program's audio stream.
++    The file is loaded into SH-4 memory so video decoding never seeks between
++    separate files during playback.
++*/
++int mpeg_player_set_pcm(mpeg_player_t *player, const char *filename,
++                        int sample_rate);
++

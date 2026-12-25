@@ -1,0 +1,12 @@
+--- mpeg.c
++++ mpeg.c
+@@ -57 +57 @@
+-#define MPEG_TEXTURE_WIDTH 512
++#define MPEG_TEXTURE_WIDTH 256
+@@ -341 +341 @@
+-        for(i = 0; i < 32 - w; i++) {
++        for(i = 0; i < (MPEG_TEXTURE_WIDTH >> 4) - w; i++) {
+@@ -347 +347,2 @@
+-         sq_set((void *)PVR_TA_YUV_CONV, 0, 384 * 32);
++         sq_set((void *)PVR_TA_YUV_CONV, 0,
++                384 * (MPEG_TEXTURE_WIDTH >> 4));

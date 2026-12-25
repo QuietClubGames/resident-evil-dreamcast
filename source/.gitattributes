@@ -1,0 +1,2 @@
+# Shell scripts run under WSL: keep them LF whatever core.autocrlf says.
+*.sh text eol=lf

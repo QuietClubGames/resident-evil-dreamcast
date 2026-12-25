@@ -1,0 +1,9 @@
+Device Info   : CD-ROM1/1
+Area Symbols  : JUE
+Peripherals   : E000F10
+Product No    : RE1DC01
+Version       : V0.001
+Release Date  : 20260920
+Boot Filename : 1ST_READ.BIN
+SW Maker Name : RE1DC PORT
+Game Title    : RESIDENT EVIL 1

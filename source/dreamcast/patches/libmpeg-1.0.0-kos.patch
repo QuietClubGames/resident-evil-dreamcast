@@ -1,0 +1,103 @@
+--- mpeg.c.orig
++++ mpeg.c
+@@ -55 +55 @@
+-static void upload_frame(plm_frame_t *frame);
++static void upload_frame(mpeg_player_t *player, plm_frame_t *frame);
+@@ -176,3 +176,7 @@
+-    int decoded;
+     int cancel = 0;
+-    plm_frame_t *frame;
++    int video_ended = 0;
++    double last_frame_time = 0.0;
++    double frame_interval;
++    uint64_t playback_start;
++    plm_frame_t *frame = NULL;
+@@ -184,6 +188,11 @@
+     if (!player || !player->decoder)
+         return -1;
+ 
+-    /* Init sound stream. */
+-    snd_stream_start(player->snd_hnd, player->sample_rate, 0);
+-
++    /* Decode the first picture before starting the sound clock. */
++    frame = plm_decode_video(player->decoder);
++    if(!frame)
++        return -1;
++    frame_interval = 1.0 / plm_get_framerate(player->decoder);
++    playback_start = timer_ns_gettime64();
++    snd_stream_start(player->snd_hnd, player->sample_rate, 0);
++
+@@ -199,24 +210,14 @@
+-        /* Decode */
+-        if(player->audio_time >= player->video_time) {
+-            //uint64_t start = timer_ns_gettime64();
+-            frame = plm_decode_video(player->decoder);
+-            //uint64_t end = timer_ns_gettime64();
+-            //printf("%llu,", end-start);
+-            if(!frame) {
+-                /* Are we looping? */
+-                if(plm_get_loop(player->decoder)) {
+-                    /* Restart all audio timings and buffers */
+-                    player->snd_mod_size = 0;
+-                    player->snd_mod_start = 0;
+-                    player->audio_time = 0.0f;
+-                    snd_stream_stop(player->snd_hnd);
+-                    snd_stream_start(player->snd_hnd, player->sample_rate, 0);
+-
+-                    /* Need to decode video again */
+-                    frame = plm_decode_video(player->decoder);
+-                } else /* Exit */
+-                    break;
++        /* The audio callback decodes about one buffer ahead, so its decode
++           timestamp is not the sound currently reaching the speakers. Pace
++           video against elapsed playback time instead. */
++        pvr_wait_ready();
++        double elapsed = (double)(timer_ns_gettime64() - playback_start) /
++                         1000000000.0;
++        /* Decode at most one picture per display refresh. This prevents a
++           late frame from being decoded and overwritten before it is shown. */
++        if(frame && frame->time <= elapsed) {
++            upload_frame(player, frame);
++            last_frame_time = frame->time;
++            frame = plm_decode_video(player->decoder);
++            if(!frame)
++                video_ended = 1;
+-            }
+-            decoded = 1;
+-            player->video_time = frame->time;
+         }
+@@ -229,4 +230,0 @@
+-        if(decoded) {
+-            upload_frame(frame);
+-            decoded = 0;
+-        }
+@@ -234 +235,0 @@
+-        pvr_wait_ready();
+@@ -238,3 +237,6 @@
+         pvr_list_finish();
+         pvr_scene_finish();
++
++        if(video_ended && elapsed >= last_frame_time + frame_interval)
++            break;
+     }
+@@ -252 +254 @@
+-static void upload_frame(plm_frame_t *frame) {
++static void upload_frame(mpeg_player_t *player, plm_frame_t *frame) {
+@@ -258,0 +261,8 @@
++    /* A 320x240 frame fills 15 of the configured 16 macroblock rows. Reset
++       and complete the converter for every frame, otherwise the next frame
++       begins on the final row and visibly rolls upward. */
++    PVR_SET(PVR_YUV_ADDR, (((uint32_t)player->texture) & 0xffffff));
++    PVR_SET(PVR_YUV_CFG, (((MPEG_TEXTURE_HEIGHT / 16) - 1) << 8) |
++                         ((MPEG_TEXTURE_WIDTH / 16) - 1));
++    PVR_GET(PVR_YUV_CFG);
++
+@@ -276,4 +287,3 @@
+-    /* Doesnt seem to do anything but will keep it around */
+-    /* for(i = 0; i < 16 - h; i++) {
++    for(i = 0; i < 16 - h; i++) {
+          sq_set((void *)PVR_TA_YUV_CONV, 0, 384 * 32);
+-       } */
++    }
+@@ -318 +328,0 @@
+-    player->hdr.mode3 |= PVR_TXRFMT_STRIDE;

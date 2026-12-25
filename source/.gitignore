@@ -1,0 +1,51 @@
+tools/__pycache__/*
+assets/
+.kilo/
+.vs/
+bin/
+obj/
+build/
+# Self-contained Linux bundles from tools/package_linux.sh.
+dist/
+*.BMP
+*.jpg
+*.png
+*.log
+# Runtime state (P8): config.ini is created by the game and rewritten on exit,
+# so it is no longer tracked; re1.lock is the single-instance guard.
+config.ini
+re1.lock
+
+# Dreamcast build products and user-supplied game data
+dreamcast/*.elf
+dreamcast/*.bin
+dreamcast/*.iso
+dreamcast/*.cdi
+dreamcast/*.o
+dreamcast/src/*.o
+dreamcast/third_party/libdreamroq/*.o
+dreamcast/third_party/libdreamroq/*.a
+dreamcast/tests/generated/
+dreamcast/disc/
+# Replacement game files for the disc image (derived from game data)
+dreamcast/overrides/
+# Generated or third-party binaries anywhere under the port
+__pycache__/
+*.pyc
+dreamcast/**/*.o
+dreamcast/**/*.elf
+dreamcast/**/*.img
+dreamcast/**/*.roq
+
+# the packaged Blender add-on (dreamcast/tools/model/make_blender_addon.py)
+dreamcast/tools/model/RE1_Blender_Addon.zip
+dreamcast/model_backups/
+# Outfits kept to work from in Blender (game-derived, not put on the disc):
+# the add-on's Outfit list offers them (dreamcast/MODELS.md)
+dreamcast/outfits/
+
+# Disc Builder: the finished app folder is rebuilt by installer/make_bundle.py and dotnet publish
+installer/app/
+
+# Disc Builder: the one-file program is rebuilt by installer/make_onefile.py
+installer/onefile/

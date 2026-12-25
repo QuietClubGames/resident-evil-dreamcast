@@ -1,0 +1,65 @@
+--- mpeg.c
++++ mpeg.c
+@@ -14 +14,2 @@
+-    pvr_ptr_t texture;
++    pvr_ptr_t texture[2];
++    int current_texture;
+@@ -41 +42 @@
+-    pvr_poly_hdr_t hdr;
++    pvr_poly_hdr_t hdr[2];
+@@ -162,2 +163,4 @@
+-    if(player->texture)
+-        pvr_mem_free(player->texture);
++    if(player->texture[0])
++        pvr_mem_free(player->texture[0]);
++    if(player->texture[1])
++        pvr_mem_free(player->texture[1]);
+@@ -190,3 +193,5 @@
+     frame_interval = 1.0 / plm_get_framerate(player->decoder);
++    snd_stream_queue_enable(player->snd_hnd);
++    snd_stream_start(player->snd_hnd, player->sample_rate, 0);
+     playback_start = timer_ns_gettime64();
+-    snd_stream_start(player->snd_hnd, player->sample_rate, 0);
++    snd_stream_queue_go(player->snd_hnd);
+@@ -244,0 +250 @@
++    snd_stream_queue_disable(player->snd_hnd);
+@@ -264 +271,3 @@
+-    PVR_SET(PVR_YUV_ADDR, (((uint32_t)player->texture) & 0xffffff));
++    player->current_texture ^= 1;
++    PVR_SET(PVR_YUV_ADDR,
++            (((uint32_t)player->texture[player->current_texture]) & 0xffffff));
+@@ -287 +296 @@
+-    pvr_prim(&player->hdr, sizeof(pvr_poly_hdr_t));
++    pvr_prim(&player->hdr[player->current_texture], sizeof(pvr_poly_hdr_t));
+@@ -297,0 +307 @@
++    int i;
+@@ -299,4 +310,7 @@
+-    if(!(player->texture = pvr_mem_malloc(MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2))) {
++    player->texture[0] = pvr_mem_malloc(MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2);
++    player->texture[1] = pvr_mem_malloc(MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2);
++    player->current_texture = 0;
++    if(!player->texture[0] || !player->texture[1]) {
+         fprintf(stderr, "Failed to allocate PVR memory!\n");
+         return -1;
+     }
+@@ -305 +319 @@
+-    PVR_SET(PVR_YUV_ADDR, (((uint32_t)player->texture) & 0xffffff));
++    PVR_SET(PVR_YUV_ADDR, (((uint32_t)player->texture[0]) & 0xffffff));
+@@ -313 +327,2 @@
+-    sq_set(player->texture, 0, MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2);
++    sq_set(player->texture[0], 0, MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2);
++    sq_set(player->texture[1], 0, MPEG_TEXTURE_WIDTH * MPEG_TEXTURE_HEIGHT * 2);
+@@ -315,6 +330,8 @@
+-    pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY,
+-                     PVR_TXRFMT_YUV422 | PVR_TXRFMT_NONTWIDDLED,
+-                     MPEG_TEXTURE_WIDTH, MPEG_TEXTURE_HEIGHT,
+-                     player->texture,
+-                     PVR_FILTER_BILINEAR);
+-    pvr_poly_compile(&player->hdr, &cxt);
++    for(i = 0; i < 2; ++i) {
++        pvr_poly_cxt_txr(&cxt, PVR_LIST_OP_POLY,
++                         PVR_TXRFMT_YUV422 | PVR_TXRFMT_NONTWIDDLED,
++                         MPEG_TEXTURE_WIDTH, MPEG_TEXTURE_HEIGHT,
++                         player->texture[i], PVR_FILTER_BILINEAR);
++        pvr_poly_compile(&player->hdr[i], &cxt);
++    }
