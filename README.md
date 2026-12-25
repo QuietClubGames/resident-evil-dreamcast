@@ -6,7 +6,7 @@ The original 1996 *Resident Evil*, running on a Sega Dreamcast.
 
 The Disc Builder is a small Windows program. You show it where **your own copies** of the games are, press **Build Disc**, and it makes a Dreamcast disc image (`.cdi`) that you can put on a GDEMU or burn to a CD-R.
 
-**[Download the latest release](../../releases/latest)**
+**[Download the Disc Builder](../../raw/downloads/RE1-Disc-Builder.exe)** (Windows, 84 MB)
 
 > **This is a demo of an unfinished project, not a finished product.** Expect bugs. The Battle Game in particular is still a work in progress, and some menu entries are locked. See [Known problems](#known-problems).
 
@@ -74,7 +74,7 @@ Anything you leave out simply shows as locked in the game's menus.
 
 ## How to build your disc
 
-**1. Download and run it.** Get the Disc Builder program (the `.exe` file) from the [latest release](../../releases/latest) and double-click it. The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info**, then **Run anyway**.
+**1. Download and run it.** [Download the Disc Builder](../../raw/downloads/RE1-Disc-Builder.exe) and double-click `RE1-Disc-Builder.exe`. The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info**, then **Run anyway**.
 
 **2. Show it your games.** Click **Look in a folder for all of them** and choose the folder (or the whole drive) your games are in. Or click one game's box and choose the folder that game is in. Each box then says:
 
