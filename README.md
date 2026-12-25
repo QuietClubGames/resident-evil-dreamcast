@@ -74,7 +74,7 @@ Anything you leave out simply shows as locked in the game's menus.
 
 ## How to build your disc
 
-**1. Download and run it.** Get `RE1 Disc Builder.exe` from the [latest release](../../releases/latest) and double-click it. The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info**, then **Run anyway**.
+**1. Download and run it.** Get the Disc Builder program (the `.exe` file) from the [latest release](../../releases/latest) and double-click it. The first time, Windows may say "Windows protected your PC" because the program isn't signed. Click **More info**, then **Run anyway**.
 
 **2. Show it your games.** Click **Look in a folder for all of them** and choose the folder (or the whole drive) your games are in. Or click one game's box and choose the folder that game is in. Each box then says:
 
@@ -164,7 +164,7 @@ These show in the menus but are locked. They are unfinished and are not part of 
 - **A game isn't found:** make sure the disc image is extracted, and that a `.bin` has its `.cue` (or a `.gdi` has its track files) in the same folder.
 - **The build fails:** the details are saved in `last build.txt`, in the folder `%LOCALAPPDATA%\RE1 Disc Builder`. Please include that file if you report a problem.
 
-**Removing it:** delete `RE1 Disc Builder.exe`, then delete the folder `%LOCALAPPDATA%\RE1 Disc Builder`. That folder holds the program's helper files and remembers where your games are. Nothing else is installed.
+**Removing it:** delete the Disc Builder program, then delete the folder `%LOCALAPPDATA%\RE1 Disc Builder`. That folder holds the program's helper files and remembers where your games are. Nothing else is installed.
 
 ## Credits and licences
 
