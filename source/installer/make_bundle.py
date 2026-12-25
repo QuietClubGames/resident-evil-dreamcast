@@ -10,7 +10,8 @@ Writes into installer/app:
               finished files (USA/) - see OURS_SOURCES and OURS_FINISHED
     bin/      cdi4dc.exe (ISO to CDI, GPL 3) and its source; moviestill.exe
     game/     the game program: 1ST_READ.BIN and IP.BIN from the last
-              "Build disc.bat" (dreamcast/port/build/live)
+              "Build disc.bat" - the players' program, without the developer
+              tools (dreamcast/port/build/live/public)
 
 Nothing from any Capcom game is copied here: the tools read the user's games
 when the Disc Builder runs them.
@@ -207,8 +208,20 @@ def game():
     out = os.path.join(APP, 'game')
     fresh(out)
     live = os.path.join(ROOT, 'dreamcast', 'port', 'build', 'live')
+    public = os.path.join(live, 'public')
+    # The players' program has no developer tools (the power-on shortcut and
+    # the debug menu): build_live.sh makes it beside the test disc's program.
+    # It says which it is in its start-up text, and must be from the same build.
+    program = os.path.join(public, 'RESIDENT EVIL 1.bin')
+    if not os.path.exists(program):
+        sys.exit('No players\' program yet: run "Build disc.bat" first.')
+    text = open(program, 'rb').read()
+    if b'player program, developer tools left out' not in text or b'developer tools included' in text:
+        sys.exit('NOT SAFE TO HAND OUT - the program in build/live/public has the developer tools in it.')
+    if os.path.getmtime(os.path.join(public, '1ST_READ.BIN')) < os.path.getmtime(os.path.join(live, '1ST_READ.BIN')):
+        sys.exit('The players\' program is older than the test disc\'s: run "Build disc.bat" again.')
     for f in ('1ST_READ.BIN', 'IP.BIN'):
-        shutil.copy2(os.path.join(live, f), out)
+        shutil.copy2(os.path.join(public, f), out)
 
 
 def private():

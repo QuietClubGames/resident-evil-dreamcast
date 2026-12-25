@@ -94,12 +94,14 @@ if [[ "$mode" != cdi ]]; then
     exit 1
 fi
 
-/opt/toolchains/dc/sh-elf/bin/sh-elf-objcopy -R .stack -O binary \
-    "$image.elf" "$image.bin"
-# KallistiOS stamps its start-up text with whoever built it (user@computer:
-# folder). The game program is handed out, so that one line is blanked, at the
-# same length, before the program is packed; nothing reads it.
-python3 - "$image.bin" <<'PY'
+# Turns a linked program into the disc's 1ST_READ.BIN: pack_program ELF FOLDER.
+pack_program() {
+    local binary="${1%.elf}.bin"
+    /opt/toolchains/dc/sh-elf/bin/sh-elf-objcopy -R .stack -O binary "$1" "$binary"
+    # KallistiOS stamps its start-up text with whoever built it (user@computer:
+    # folder). The game program is handed out, so that one line is blanked, at
+    # the same length, before the program is packed; nothing reads it.
+    python3 - "$binary" <<'PY'
 import getpass, re, socket, sys
 path = sys.argv[1]
 data = open(path, 'rb').read()
@@ -114,10 +116,35 @@ for name in (getpass.getuser(), socket.gethostname().split('.')[0], '/home/'):
         sys.exit('build_live.sh: the game program still names this computer (%s)' % name)
 open(path, 'wb').write(data)
 PY
-"$KOS_BASE/utils/scramble/scramble" \
-    "$image.bin" "$build_dir/1ST_READ.BIN"
+    "$KOS_BASE/utils/scramble/scramble" "$binary" "$2/1ST_READ.BIN"
+}
+pack_program "$image.elf" "$build_dir"
 "$KOS_BASE/utils/makeip/makeip" -f "$repo_root/dreamcast/ip.txt" \
     "$build_dir/IP.BIN"
+
+# The program the Disc Builder hands out (installer/make_bundle.py takes it
+# from build/live/public): the same objects, with main_kos.cpp built as
+# RE1DC_PUBLIC, which leaves out the developer tools - the power-on shortcut
+# (hold X or Y) and the debug menu (both triggers + X). The disc image made
+# below is the test disc and keeps them.
+public_dir="$build_dir/public"
+mkdir -p "$public_dir"
+main_object="$build_dir/dreamcast_port_main_kos.cpp.o"
+public_object="$public_dir/main_kos.o"
+if [[ ! -f "$public_object" || "$main_object" -nt "$public_object" ]]; then
+    /opt/toolchains/dc/sh-elf/bin/sh-elf-g++ $KOS_CFLAGS -std=gnu++17 \
+        -O2 -fno-strict-aliasing -w -Isrc -DRE1DC_DIRECT_OPENING_TEST \
+        -DRE1DC_PUBLIC -c dreamcast/port/main_kos.cpp -o "$public_object"
+fi
+public_objects=()
+for object in "${objects[@]}"; do
+    if [[ "$object" == "$main_object" ]]; then object="$public_object"; fi
+    public_objects+=("$object")
+done
+kos-c++ -Wl,--wrap=cdrom_read_sectors_ex -o "$public_dir/RESIDENT EVIL 1.elf" \
+    "${public_objects[@]}"
+pack_program "$public_dir/RESIDENT EVIL 1.elf" "$public_dir"
+cp "$build_dir/IP.BIN" "$public_dir/IP.BIN"
 
 grafts=("1ST_READ.BIN=$build_dir/1ST_READ.BIN")
 for folder in Data Effspr Enemy Item_m1 Item_m2 Movie Objspr Players Sound \

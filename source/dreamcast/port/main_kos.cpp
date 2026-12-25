@@ -556,12 +556,20 @@ int main() {
     // The disc boots to the title screen. Test shortcut only: hold X (Jill) or
     // Y (Chris) during boot to start the game directly, as earlier test discs
     // always did. This is not a change to the game's own character select.
+    // The program handed out to players (RE1DC_PUBLIC, build_live.sh) has
+    // neither this shortcut nor the debug menu below.
     thd_sleep(100);
+#ifdef RE1DC_PUBLIC
+    const int character = 0;
+    printf("RE1 Dreamcast: player program, developer tools left out\n");
+#else
     maple_device_t *controller = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
     cont_state_t *pad = controller ? (cont_state_t *)maple_dev_status(controller)
                                    : nullptr;
     const int character = pad && (pad->buttons & CONT_X) ? 1 : 0;
     g_Re1DcDirectBoot = pad && (pad->buttons & (CONT_X | CONT_Y)) ? 1 : 0;
+    printf("RE1 Dreamcast: test program, developer tools included\n");
+#endif
     printf("RE1 Dreamcast boot: %s\n", !g_Re1DcDirectBoot ? "title screen"
            : character ? "direct, Jill" : "direct, Chris");
     SetAssetBase("/cd");
@@ -600,8 +608,13 @@ int main() {
     // The F1 debug menu (room change, inventory, flag editor, quick
     // save/load) is a port-side tool that config.ini enables on PC. There is
     // no config file here, and reaching a late-game room for a hardware test
-    // otherwise takes hours. It opens with both triggers + X.
+    // otherwise takes hours. It opens with both triggers + X (or F1 on a
+    // keyboard). Off in the program handed out to players.
+#ifdef RE1DC_PUBLIC
+    g_debugFeaturesEnabled = 0;
+#else
     g_debugFeaturesEnabled = 1;
+#endif
     // Controls from later games: back + run quick turn, X to reload.
     g_optQuickTurn = 1;
     g_optReloadButton = 1;
@@ -706,9 +719,11 @@ int main() {
         diagnosticComboWasPressed = diagnosticCombo;
         // Both triggers + X: the debug menu's open/close toggle
         // (debug_menu_overlay does its own edge detection).
+#ifndef RE1DC_PUBLIC
         g_Re1DcDebugMenuCombo = currentState &&
             currentState->ltrig > 200 && currentState->rtrig > 200 &&
             (currentState->buttons & CONT_X);
+#endif
         s_updateStarted = updates + 1;
         Re1DcSampleHardwareMemory(s_updateStarted);
         uint32_t filesBefore[4] = {};
